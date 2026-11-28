@@ -542,7 +542,9 @@ $('#syncNow').onclick=()=>cfg.token?sync():($('#syncStatus').textContent='Connec
 $('#disconnect').onclick=()=>{cfg={};ls.set(SYNC,cfg);$('#tok').value='';dot('','Disconnected. Your books stay on this device.')};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'shelf',version:1,books},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shelf-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.books;if(!Array.isArray(arr))throw 0;
- merge(arr.filter(b=>b&&b.id&&b.title).map(b=>({...b,updatedAt:b.updatedAt||Date.now()})));save();$('#syncStatus').textContent=`Imported ${arr.length} books.`}catch(err){$('#syncStatus').textContent='That file isn’t a Shelf backup.'}e.target.value=''};
+ const tkey=b=>norm(String(b.title||'').split(':')[0]);const have=new Set(live().map(tkey)),ids=new Set(books.map(b=>b.id));let skip=0;const add=[];
+ for(const b of arr){if(!b||!b.id||!b.title)continue;if(!ids.has(b.id)){const k=tkey(b);if(have.has(k)){skip++;continue}have.add(k)}add.push({...b,updatedAt:b.updatedAt||Date.now()})}
+ merge(add);save();$('#syncStatus').textContent=`Imported ${add.filter(b=>!ids.has(b.id)).length} books`+(skip?` · skipped ${skip} already on your shelf`:'')+'.'}catch(err){$('#syncStatus').textContent='That file isn’t a Shelf backup.'}e.target.value=''};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=document.querySelector('.ov.open');if(o)close('#'+o.id)}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 
