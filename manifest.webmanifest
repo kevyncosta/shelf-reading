@@ -6,8 +6,8 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#15171c",
- "theme_color": "#15171c",
+ "background_color": "#123d2a",
+ "theme_color": "#123d2a",
  "description": "Track the books you read, your pages and your reading timeline.",
  "icons": [
   {
