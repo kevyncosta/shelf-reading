@@ -250,13 +250,15 @@ a{color:inherit}
  <div class="sheet">
   <div class="sh-head"><h2 id="syncH">Sync &amp; backup</h2><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sh-body set">
-   <p>Your library is saved on this device. To see the same library on your phone and computer, connect a free GitHub account — Shelf keeps your data in a private Gist.</p>
+   <p>Your library is saved on this device. To see the same library on your phone and computer, connect a free GitHub account. Shelf encrypts your books with your password before saving them to a Gist, so only you can read them.</p>
    <ol>
     <li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=Shelf%20reading%20tracker" target="_blank" rel="noopener">github.com/settings/tokens/new</a> (classic token).</li>
     <li>Tick only <b>gist</b>, set expiration to <b>No expiration</b>, create it.</li>
-    <li>Paste the token below. Repeat on each device with the same token.</li>
+    <li>Paste the token below and choose an encryption password. Use the same token and password on every device.</li>
    </ol>
-   <label class="form" style="display:block;margin:0"><input class="field" id="tok" type="password" placeholder="ghp_…" autocomplete="off" aria-label="GitHub token"></label>
+   <label class="form" style="display:block;margin:0"><input class="field" id="tok" type="password" placeholder="GitHub token (ghp_…)" autocomplete="off" aria-label="GitHub token"></label>
+   <label class="form" style="display:block;margin:8px 0 0"><input class="field" id="pass" type="password" placeholder="Encryption password" autocomplete="new-password" aria-label="Encryption password"></label>
+   <p class="hint">If you forget this password, the cloud copy can’t be opened. Books already on your devices stay safe.</p>
    <div class="row"><button class="btn" id="connect">Connect &amp; sync</button><button class="btn ghost" id="syncNow">Sync now</button><button class="btn danger" id="disconnect">Disconnect</button></div>
    <div class="status" id="syncStatus"></div>
    <h3>Backup</h3>
@@ -468,37 +470,71 @@ function chart(sel,data,key,color){
 }
 function niceStep(max){const raw=max/4;const p=10**Math.floor(Math.log10(raw));const n=raw/p;return Math.max(1,(n<=1?1:n<=2?2:n<=5?5:10)*p)}
 
-/* ---------- sync (private GitHub Gist) ---------- */
-let cfg=ls.get(SYNC,{}),syncTimer=null,syncing=false;
+/* ---------- sync (encrypted, private GitHub Gist) ---------- */
+const ENCFILE='shelf-books.enc.json',ITER=310000;
+let cfg=ls.get(SYNC,{}),syncTimer=null,syncing=false,keyCache={};
 function dot(s,msg){$('#syncDot').className='dot '+(s||'');if(msg!==undefined)$('#syncStatus').textContent=msg}
 async function gh(path,opt={}){
  const r=await fetch('https://api.github.com'+path,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+cfg.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
- if(r.status===401)throw new Error('Token rejected — check it has the gist scope.');
- if(!r.ok)throw new Error('GitHub error '+r.status);
- return r.json();
+ if(r.status===401){const e=new Error('Token rejected — check it has the gist scope.');e.status=401;throw e}
+ if(!r.ok){const e=new Error('GitHub error '+r.status);e.status=r.status;throw e}
+ return r.status===204?null:r.json();
 }
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function getKey(salt){
+ const id=cfg.pass+'|'+b64(salt);if(keyCache.id===id)return keyCache.key;
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(cfg.pass),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ keyCache={id,key};return key;
+}
+async function encrypt(obj,saltB64){
+ const salt=saltB64?ub64(saltB64):crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await getKey(salt),new TextEncoder().encode(JSON.stringify(obj))));
+ return {app:'shelf',version:2,enc:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:ITER,salt:b64(salt),iv:b64(iv),data:b64(ct)};
+}
+async function decrypt(o){
+ const key=await getKey(ub64(o.salt));
+ try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.data))))}
+ catch(e){throw new Error('Wrong encryption password — use the same one as on your other device.')}
+}
+async function fileText(f){return f.truncated?await (await fetch(f.raw_url)).text():f.content}
 function merge(remote){
  const m=new Map(books.map(b=>[b.id,b]));
  for(const r of remote||[]){const l=m.get(r.id);if(!l||(r.updatedAt||0)>(l.updatedAt||0))m.set(r.id,r)}
  books=[...m.values()];
 }
-async function findGist(){
+async function findGists(){
+ const r={enc:null,legacy:null};
  for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);
-  const g=list.find(x=>x.files&&x.files[FILE]);if(g)return g.id;if(list.length<100)break}
- return null;
+  for(const x of list){if(!x.files)continue;if(x.files[ENCFILE]&&!r.enc)r.enc=x.id;if(x.files[FILE]&&!r.legacy)r.legacy=x.id}
+  if(list.length<100)break}
+ return r;
 }
 async function sync(){
- if(!cfg.token||syncing)return;syncing=true;dot('busy','Syncing…');
+ if(!cfg.token||syncing)return;
+ if(!cfg.pass){dot('err','Choose your encryption password to keep syncing.');return}
+ syncing=true;dot('busy','Syncing…');
  try{
-  if(!cfg.gistId){cfg.gistId=await findGist();ls.set(SYNC,cfg)}
-  if(cfg.gistId){const g=await gh('/gists/'+cfg.gistId);const f=g.files[FILE];
-   if(f){let txt=f.content;if(f.truncated){txt=await (await fetch(f.raw_url)).text()}
-    try{merge(JSON.parse(txt).books)}catch(e){}}}
-  const body=JSON.stringify({files:{[FILE]:{content:JSON.stringify({app:'shelf',version:1,savedAt:new Date().toISOString(),books},null,1)}}});
-  if(cfg.gistId)await gh('/gists/'+cfg.gistId,{method:'PATCH',body});
-  else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Shelf — reading tracker data',public:false,files:JSON.parse(body).files})});cfg.gistId=g.id;ls.set(SYNC,cfg)}
+  let g=null,legacy=null;
+  if(cfg.gistId){try{g=await gh('/gists/'+cfg.gistId)}catch(e){if(e.status!==404)throw e;cfg.gistId=null}}
+  if(g&&!g.files[ENCFILE]){if(g.files[FILE])legacy=g;g=null;cfg.gistId=null}
+  if(!g){const f=await findGists();if(f.enc){g=await gh('/gists/'+f.enc);cfg.gistId=f.enc}if(!legacy&&f.legacy)legacy=await gh('/gists/'+f.legacy)}
+  ls.set(SYNC,cfg);
+  let salt=null;
+  if(g){const o=JSON.parse(await fileText(g.files[ENCFILE]));salt=o.salt;merge((await decrypt(o)).books)}
+  if(legacy){try{merge(JSON.parse(await fileText(legacy.files[FILE])).books)}catch(e){}}
+  const files={[ENCFILE]:{content:JSON.stringify(await encrypt({savedAt:new Date().toISOString(),books},salt))}};
+  if(cfg.gistId)await gh('/gists/'+cfg.gistId,{method:'PATCH',body:JSON.stringify({files})});
+  else{const ng=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Shelf data (encrypted)',public:false,files})});cfg.gistId=ng.id;ls.set(SYNC,cfg)}
+  let note='';
+  if(legacy){
+   const chk=await gh('/gists/'+cfg.gistId);await decrypt(JSON.parse(await fileText(chk.files[ENCFILE])));
+   if(confirm('Your library is now saved encrypted. Delete the old unencrypted copy from GitHub? Your books are safe in the new encrypted copy.')){await gh('/gists/'+legacy.id,{method:'DELETE'});note=' · old unencrypted copy deleted'}
+   else note=' · old unencrypted copy kept';
+  }
   ls.set(STORE,books);render();
-  dot('ok','Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+live().length+' books');
+  dot('ok','Synced (encrypted) '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · '+live().length+' books'+note);
  }catch(e){dot('err',e.message||'Sync failed. Check your connection.')}
  syncing=false;
 }
@@ -516,7 +552,7 @@ $('#tabLib').onclick=()=>setView('lib');
 $('#tabStats').onclick=()=>setView('stats');
 const openAdd=()=>{$('#q').value='';$('#results').innerHTML='';open('#ovAdd')};
 $('#addDesk').onclick=openAdd;$('#addFab').onclick=openAdd;
-$('#openSync').onclick=()=>{$('#tok').value=cfg.token||'';if(!cfg.token)$('#syncStatus').textContent='Not connected — data lives only on this device.';open('#ovSync')};
+$('#openSync').onclick=()=>{$('#tok').value=cfg.token||'';$('#pass').value=cfg.pass||'';if(!cfg.token)$('#syncStatus').textContent='Not connected — data lives only on this device.';open('#ovSync')};
 document.addEventListener('click',e=>{
  const t=e.target;
  if(t.closest('[data-close]')){close('#'+t.closest('.ov').id);return}
@@ -537,9 +573,9 @@ $('#delBook').onclick=()=>{const b=books.find(x=>x.id===curId);if(!b)return;last
 $('#toastUndo').onclick=()=>{if(lastDeleted){upd(lastDeleted,{deleted:false});lastDeleted=null;$('#toast').classList.remove('on')}};
 $('#libFilter').oninput=renderLib;
 $('#period').onchange=renderStats;$('#from').onchange=renderStats;$('#to').onchange=renderStats;
-$('#connect').onclick=()=>{const t=$('#tok').value.trim();if(!t){$('#syncStatus').textContent='Paste a token first.';return}cfg={token:t,gistId:cfg.token===t?cfg.gistId:null};ls.set(SYNC,cfg);sync()};
+$('#connect').onclick=()=>{const t=$('#tok').value.trim(),pw=$('#pass').value;if(!t){$('#syncStatus').textContent='Paste a token first.';return}if(pw.length<6){$('#syncStatus').textContent='Choose an encryption password with at least 6 characters.';return}cfg={token:t,pass:pw,gistId:cfg.token===t?cfg.gistId:null};ls.set(SYNC,cfg);sync()};
 $('#syncNow').onclick=()=>cfg.token?sync():($('#syncStatus').textContent='Connect first.');
-$('#disconnect').onclick=()=>{cfg={};ls.set(SYNC,cfg);$('#tok').value='';dot('','Disconnected. Your books stay on this device.')};
+$('#disconnect').onclick=()=>{cfg={};ls.set(SYNC,cfg);$('#tok').value='';$('#pass').value='';dot('','Disconnected. Your books stay on this device.')};
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'shelf',version:1,books},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shelf-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.books;if(!Array.isArray(arr))throw 0;
  const tkey=b=>norm(String(b.title||'').split(':')[0]);const have=new Set(live().map(tkey)),ids=new Set(books.map(b=>b.id));let skip=0;const add=[];
