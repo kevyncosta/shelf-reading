@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.googleapis.com https://openlibrary.org; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
@@ -253,7 +254,7 @@ a{color:inherit}
    <p>Your library is saved on this device. To see the same library on your phone and computer, connect a free GitHub account. Shelf encrypts your books with your password before saving them to a Gist, so only you can read them.</p>
    <ol>
     <li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=Shelf%20reading%20tracker" target="_blank" rel="noopener">github.com/settings/tokens/new</a> (classic token).</li>
-    <li>Tick only <b>gist</b>, set expiration to <b>No expiration</b>, create it.</li>
+    <li>Tick only <b>gist</b>, set expiration to <b>1 year</b> (renew it when GitHub emails you), create it.</li>
     <li>Paste the token below and choose an encryption password. Use the same token and password on every device.</li>
    </ol>
    <label class="form" style="display:block;margin:0"><input class="field" id="tok" type="password" placeholder="GitHub token (ghp_…)" autocomplete="off" aria-label="GitHub token"></label>
@@ -271,6 +272,7 @@ a{color:inherit}
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
 
 <script>
+if(window.top!==window.self){document.documentElement.innerHTML='';throw new Error('framed')}
 {
 const STORE='shelf.v1', SYNC='shelf.sync', FILE='shelf-books.json';
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
