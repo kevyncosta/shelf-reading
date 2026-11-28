@@ -68,7 +68,7 @@ select.field{width:auto;padding-right:28px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:4px 7px 7px 4px;overflow:hidden;background:var(--soft2);box-shadow:var(--cover-shadow);transition:transform .2s ease}
 .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,255,255,.08) 4%,transparent 9%);pointer-events:none}
 .book:hover .cover{transform:translateY(-3px)}
-.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
 .gen{position:absolute;inset:0;padding:14% 26% 12% 12%;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
 .gen b{font:600 clamp(14px,1.6vw,18px)/1.15 Newsreader,Georgia,serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
 .gen i{font-style:normal;font-size:12px;opacity:.85}
@@ -342,12 +342,15 @@ async function search(q){
  const G=g.status==='fulfilled'?g.value:[],O=o.status==='fulfilled'?o.value:[];
  const key=x=>norm(x.title).slice(0,40)+'|'+norm(x.author).split(' ')[0];
  const map=new Map();
- for(const x of [...G,...O]){if(!x.title)continue;const k=key(x);const cur=map.get(k);
+ const mixed=[];for(let i=0;i<Math.max(G.length,O.length);i++){if(G[i])mixed.push(G[i]);if(O[i])mixed.push(O[i])}
+ for(const x of mixed){if(!x.title)continue;const k=key(x);const cur=map.get(k);
   if(!cur){map.set(k,{...x});continue}
   if(!cur.pages&&x.pages)cur.pages=x.pages;
   if(x.src==='Open Library'&&x.cover)cur.cover=x.cover; else if(!cur.cover&&x.cover)cur.cover=x.cover;
   if(!cur.year&&x.year)cur.year=x.year}
- results=[...map.values()].sort((a,b)=>(!!b.cover+!!b.pages)-(!!a.cover+!!a.pages)).slice(0,20);
+ const words=norm(q).split(' ').filter(w=>w.length>1);
+ const score=x=>{const t=norm(x.title+' '+x.author);return words.filter(w=>t.includes(w)).length/Math.max(1,words.length)+(x.cover?.05:0)+(x.pages?.05:0)};
+ results=[...map.values()].map((x,i)=>({x,s:score(x),i})).filter(r=>r.s>=.5).sort((a,b)=>b.s-a.s||a.i-b.i).map(r=>r.x).slice(0,20);
  if(!results.length){box.innerHTML=`<p class="hint">${g.status==='rejected'&&o.status==='rejected'?'Couldn’t reach the book databases. Check your connection.':'No matches. Try the original title or the author’s name.'}</p>`;return}
  drawResults();
 }
