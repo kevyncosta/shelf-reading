@@ -25,7 +25,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121316);--ink:light-dark(#15171c,#ececef);--muted:light-dark(#6b6f78,#9a9ea8);
 --line:light-dark(#e7e7eb,#272930);--soft:light-dark(#f4f4f6,#1b1d22);--soft2:light-dark(#ebebef,#24262c);
---green:#1f9d55;--amber:#f2b705;--danger:#d63b3b;--shadow:light-dark(0 1px 2px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.5));
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.35,.5,1);--green:#1f9d55;--amber:#f2b705;--danger:#d63b3b;--shadow:light-dark(0 1px 2px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.5));
 --cover-shadow:light-dark(0 1px 1px rgba(0,0,0,.08),0 6px 16px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.4),0 6px 16px rgba(0,0,0,.5))}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#15171c;--muted:#6b6f78;--line:#e7e7eb;--soft:#f4f4f6;--soft2:#ebebef;--shadow:0 1px 2px rgba(0,0,0,.08);--cover-shadow:0 6px 16px rgba(0,0,0,.14)}
  @media (prefers-color-scheme:dark){:root{--bg:#121316;--ink:#ececef;--muted:#9a9ea8;--line:#272930;--soft:#1b1d22;--soft2:#24262c;--cover-shadow:0 6px 16px rgba(0,0,0,.5)}}}
@@ -41,18 +41,23 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .bar{display:flex;align-items:center;gap:12px;height:60px}
 .logo{font:600 24px/1 Newsreader,Georgia,serif;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
 .logo svg{width:22px;height:22px}
-.nav{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.nav{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;position:relative}
+.nav .pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:9px;background:var(--bg);box-shadow:var(--shadow);transition:transform .34s var(--ease),width .34s var(--ease);pointer-events:none}
+.nav button{position:relative;z-index:1}
 .nav button{border:0;background:none;padding:7px 14px;border-radius:9px;font-weight:600;font-size:15px;color:var(--muted)}
-.nav button[aria-current=true]{background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+.nav button[aria-current=true]{color:var(--ink)}
+.nav button{transition:color .25s}
 .icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;position:relative}
 .icon-btn svg{width:19px;height:19px}
 .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--muted);border:2px solid var(--bg)}
-.dot.ok{background:var(--green)}.dot.busy{background:var(--amber)}.dot.err{background:var(--danger)}
+.dot{transition:background-color .3s}.dot.ok{background:var(--green)}.dot.busy{background:var(--amber);animation:pulse 1.2s ease-in-out infinite}.dot.err{background:var(--danger)}
 .btn{border:0;background:var(--ink);color:var(--bg);padding:0 16px;height:44px;border-radius:11px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .btn svg{width:18px;height:18px}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .btn.danger{background:none;color:var(--danger);padding:0 6px}
 .btn:disabled{opacity:.5}
+.btn,.chip,.icon-btn,.seg button{transition:transform .15s var(--ease),background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+.btn:active,.chip:active,.icon-btn:active{transform:scale(.96)}
 .desk-add{display:inline-flex}
 .fab{display:none}
 h1{font:600 clamp(30px,4.4vw,44px)/1.05 Newsreader,Georgia,serif;letter-spacing:-.015em;margin:28px 0 4px;text-wrap:balance}
@@ -71,7 +76,10 @@ select.field{width:auto;padding-right:28px}
 .book{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:9px}
 .cover{position:relative;aspect-ratio:2/3;border-radius:4px 7px 7px 4px;overflow:hidden;background:var(--soft2);box-shadow:var(--cover-shadow);transition:transform .2s ease}
 .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,255,255,.08) 4%,transparent 9%);pointer-events:none}
-.book:hover .cover{transform:translateY(-3px)}
+.cover{transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+@media (hover:hover){.book:hover .cover{transform:translateY(-4px);box-shadow:var(--cover-shadow),0 14px 28px rgba(0,0,0,.12)}}
+.book:active .cover{transform:scale(.97);transition-duration:.12s}
+.cover img{opacity:0;transition:opacity .45s ease}.cover img.ld{opacity:1}
 .cover img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
 .gen{position:absolute;inset:0;padding:14% 26% 12% 12%;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
 .gen b{font:600 clamp(14px,1.6vw,18px)/1.15 Newsreader,Georgia,serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
@@ -83,13 +91,13 @@ select.field{width:auto;padding-right:28px}
 .bt{font-weight:600;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ba{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px}
 .prog{height:4px;background:var(--soft2);border-radius:4px;overflow:hidden;margin-top:-3px}
-.prog i{display:block;height:100%;background:var(--amber)}
+.prog i{display:block;height:100%;background:var(--amber);transform-origin:left;animation:grow-x .7s var(--ease) both .15s}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:40px 20px;text-align:center;color:var(--muted)}
 .empty p{margin:0 0 16px}
 /* overlay sheets */
-.ov{position:fixed;inset:0;z-index:50;background:rgba(10,11,14,.45);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(10,11,14,.45);transition:opacity .28s ease;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none}
 .ov.open{opacity:1;pointer-events:auto}
-.sheet{background:var(--bg);width:min(560px,100%);max-height:min(88vh,820px);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:translateY(14px);transition:transform .22s ease}
+.sheet{background:var(--bg);width:min(560px,100%);max-height:min(88vh,820px);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:translateY(18px) scale(.98);transition:transform .34s var(--ease)}
 .ov.open .sheet{transform:none}
 .sh-head{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
 .sh-head h2{font:600 22px/1.1 Newsreader,Georgia,serif;margin:0;margin-right:auto}
@@ -153,7 +161,7 @@ select.field{width:auto;padding-right:28px}
 .set h3{font-size:15px;margin:20px 0 8px}
 .set .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .status{font-size:14px;color:var(--muted);margin-top:10px;min-height:1.4em}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:500;opacity:0;transition:.25s;z-index:80;pointer-events:none;display:flex;gap:12px;align-items:center}
+.toast{transition:opacity .25s,transform .4s var(--spring)!important;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:500;opacity:0;transition:.25s;z-index:80;pointer-events:none;display:flex;gap:12px;align-items:center}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:none;color:var(--amber);font-weight:700;padding:4px}
 a{color:inherit}
@@ -170,14 +178,29 @@ a{color:inherit}
  .ribbon{width:20px;height:30px;right:6px;padding-top:4px}.ribbon svg{width:12px;height:12px}
  .gen b{font-size:13px}
  .ov{align-items:flex-end;padding:0}
- .sheet{border-radius:20px 20px 0 0;max-height:92vh;width:100%;padding-bottom:env(safe-area-inset-bottom)}
+ .sheet{border-radius:20px 20px 0 0;max-height:92vh;width:100%;padding-bottom:env(safe-area-inset-bottom);transform:translateY(100%)}
  .detail-top{grid-template-columns:88px 1fr}
  .detail-top h3{font-size:20px}
  .mo{grid-template-columns:1fr;gap:10px}
  .fig{height:190px}
  .tools .field{max-width:none}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow-y{from{transform:scaleY(0)}}
+@keyframes grow-x{from{transform:scaleX(0)}}
+@keyframes drop{0%{transform:translateY(-110%)}70%{transform:translateY(6%)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}
+@keyframes pulse{50%{opacity:.45}}
+.anim>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*32ms)}
+.view-in{animation:fade .3s ease both}
+.fig.anim rect.cbar{transform-box:view-box;animation:grow-y .6s var(--ease) both;animation-delay:calc(var(--i,0)*35ms + 80ms)}
+.fig.anim text.val{animation:fade .3s ease both;animation-delay:calc(var(--i,0)*35ms + 450ms)}
+.ribbon.drop{animation:drop .5s var(--ease) both}
+.seg button.popin{animation:pop .3s var(--ease)}
+.r{transition:background-color .2s,border-color .2s}
+.pick{animation:rise .3s var(--ease) both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -185,6 +208,7 @@ a{color:inherit}
  <div class="wrap bar">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M19 17v4H6.5"/><path d="M13 3v7l2-1.5L17 10V3"/></svg>Shelf</div>
   <nav class="nav" aria-label="Sections">
+   <span class="pill" aria-hidden="true"></span>
    <button id="tabLib" aria-current="true">Library</button>
    <button id="tabStats" aria-current="false">Stats</button>
   </nav>
@@ -302,15 +326,18 @@ function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;re
 function coverHTML(b,withRibbon){
  const u=safeUrl(b.cover);const h=hue(b.title+b.author);
  const gen=`<div class="gen" style="background:linear-gradient(160deg,hsl(${h} 38% 34%),hsl(${(h+30)%360} 42% 22%))"><b>${esc(b.title)}</b><i>${esc(b.author||'')}</i></div>`;
- const img=u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
- const rib=withRibbon&&(b.status==='finished'||b.status==='reading')?`<span class="ribbon ${b.status}" aria-label="${STATUS[b.status]}">${ICON[b.status]}</span>`:'';
+ const img=u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ld')" onerror="this.remove()">`:'';
+ const rib=withRibbon&&(b.status==='finished'||b.status==='reading')?`<span class="ribbon ${b.status}${b.id&&b.id===justChanged?' drop':''}" aria-label="${STATUS[b.status]}">${ICON[b.status]}</span>`:'';
  return `<div class="cover">${gen}${img}${rib}</div>`;
 }
 
 /* ---------- library ---------- */
 let filter='all',view='lib';
-function render(){view==='lib'?renderLib():renderStats()}
-function renderLib(){
+let justChanged=null;
+const stagger=el=>[...el.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,14)));
+function setAnim(el,on){el.classList.remove('anim');if(on){void el.offsetWidth;el.classList.add('anim');stagger(el)}}
+function render(anim){view==='lib'?renderLib(anim):renderStats(anim)}
+function renderLib(anim){
  const all=live();
  const counts={all:all.length,toread:0,reading:0,finished:0};all.forEach(b=>counts[b.status]++);
  $('#chips').innerHTML=[['all','All'],['toread','To read'],['reading','Reading'],['finished','Finished']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}<span class="n">${counts[k]}</span></button>`).join('');
@@ -324,10 +351,12 @@ function renderLib(){
   if(a.status!==b.status)return ord[a.status]-ord[b.status];
   if(a.status==='finished')return String(b.finished||'').localeCompare(a.finished||'');
   return (b.addedAt||0)-(a.addedAt||0)});
+ setAnim($('#grid'),false);
  if(!list.length){$('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><p>${all.length?'No books here yet.':'Your shelf is empty.'}</p><button class="btn" data-add>Add a book</button></div>`;return}
  $('#grid').innerHTML=list.map(b=>{
   const pct=b.status==='reading'&&b.pages&&b.currentPage?Math.min(100,Math.round(b.currentPage/b.pages*100)):0;
   return `<button class="book" data-id="${esc(b.id)}">${coverHTML(b,true)}<span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'Unknown author')}</span>${pct?`<span class="prog" title="${pct}%"><i style="width:${pct}%"></i></span>`:''}</button>`}).join('');
+ setAnim($('#grid'),anim);
 }
 
 /* ---------- search ---------- */
@@ -361,12 +390,14 @@ async function search(q){
  const score=x=>{const t=norm(x.title+' '+x.author);return words.filter(w=>t.includes(w)).length/Math.max(1,words.length)+(x.cover?.05:0)+(x.pages?.05:0)};
  results=[...map.values()].map((x,i)=>({x,s:score(x),i})).filter(r=>r.s>=.5).sort((a,b)=>b.s-a.s||a.i-b.i).map(r=>r.x).slice(0,20);
  if(!results.length){box.innerHTML=`<p class="hint">${g.status==='rejected'&&o.status==='rejected'?'Couldn’t reach the book databases. Check your connection.':'No matches. Try the original title or the author’s name.'}</p>`;return}
- drawResults();
+ drawResults(true);
 }
-function drawResults(){
+function drawResults(anim){
+ setAnim($('#results'),false);
  $('#results').innerHTML=results.map((x,i)=>{
   const have=live().some(b=>norm(b.title)===norm(x.title));
   return `<div class="r${i===selIdx?' sel':''}"><button class="tap" data-i="${i}" aria-label="Select ${esc(x.title)}">${coverHTML(x,false)}<div><h3>${esc(x.title)}</h3><p>${esc(x.author||'Unknown author')}${x.year?' · '+esc(x.year):''}</p><p>${x.pages?fmt(x.pages)+' pages':'Page count unknown'}${have?' · already on your shelf':''}</p></div></button>${i===selIdx?`<div class="pick"><button class="btn ghost" data-addas="toread">To read</button><button class="btn ghost" data-addas="reading">Reading</button><button class="btn" data-addas="finished">Finished</button></div>`:''}</div>`}).join('');
+ setAnim($('#results'),anim);
 }
 function addBook(x,status){
  const t=today();
@@ -381,7 +412,7 @@ function openBook(id){curId=id;drawBook();open('#ovBook')}
 function drawBook(){
  const b=books.find(x=>x.id===curId);if(!b)return;
  $('#bookBody').innerHTML=`<div class="detail-top">${coverHTML(b,true)}<div><h3>${esc(b.title)}</h3><p>${esc(b.author||'Unknown author')}</p><p>${b.pages?fmt(b.pages)+' pages':'Add the page count below'}</p></div></div>
- <div class="seg" role="group" aria-label="Status">${['toread','reading','finished'].map(s=>`<button data-s="${s}" aria-pressed="${b.status===s}">${ICON[s]}${STATUS[s]}</button>`).join('')}</div>
+ <div class="seg" role="group" aria-label="Status">${['toread','reading','finished'].map(s=>`<button data-s="${s}"${b.status===s&&b.id===justChanged?' class="popin"':''} aria-pressed="${b.status===s}">${ICON[s]}${STATUS[s]}</button>`).join('')}</div>
  <div class="form">
   <label>Pages<input class="field" type="number" inputmode="numeric" min="0" data-k="pages" value="${b.pages||''}"></label>
   ${b.status==='reading'?`<label>Current page<input class="field" type="number" inputmode="numeric" min="0" data-k="currentPage" value="${b.currentPage||''}"></label>`:'<span></span>'}
@@ -399,6 +430,7 @@ function setStatus(s){
  if(s==='finished'){if(!b.finished)p.finished=t;if(!b.started)p.started=t}
  if(s!=='finished')p.finished='';
  if(s==='toread')p.started='';
+ justChanged=b.id;setTimeout(()=>{if(justChanged===b.id)justChanged=null},700);
  upd(b.id,p);drawBook();toast(`Moved to ${STATUS[s]}`);
 }
 
@@ -420,7 +452,7 @@ function range(){
  let a=f?p(f):ym(now.getFullYear(),0),b=t?p(t):ym(now.getFullYear(),now.getMonth());if(a>b)[a,b]=[b,a];
  return [a,b,'this range'];
 }
-function renderStats(){
+function renderStats(anim){
  periodOptions();
  const [a,z,label]=range();
  const fin=live().filter(b=>b.status==='finished'&&b.finished).map(b=>({...b,m:+b.finished.slice(0,4)*12+(+b.finished.slice(5,7)-1)})).filter(b=>b.m>=a&&b.m<=z);
@@ -439,21 +471,25 @@ function renderStats(){
   ['Pages read',fmt(tp),tb?`${fmt(Math.round(tp/Math.max(1,buckets.length)))} per ${byYear?'year':'month'}`:''],
   ['Avg. length',tb?fmt(Math.round(tp/tb)):'—',tb?'pages per book':''],
   ['Reading now',fmt(reading.length),readPages?`${fmt(readPages)} pages in`:(best&&best.pages?`Best: ${best.l}`:'')]
- ].map(([k,v,d])=>`<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${esc(d)||'&nbsp;'}</div></div>`).join('');
+ ].map(([k,v,d])=>`<div class="kpi"><div class="k">${k}</div><div class="v" data-n="${/^[\d,]+$/.test(v)?v.replace(/,/g,''):''}">${v}</div><div class="d">${esc(d)||'&nbsp;'}</div></div>`).join('');
  $('#cs1').textContent=byYear?'By year':'By month';
  $('#cs2').textContent=best&&best.pages?`Biggest ${byYear?'year':'month'}: ${best.l} with ${fmt(best.pages)} pages`:(byYear?'By year':'By month');
- chart('#fig1',buckets,'books','var(--green)');
- chart('#fig2',buckets,'pages','var(--ink)');
+ chart('#fig1',buckets,'books','var(--green)',anim);
+ chart('#fig2',buckets,'pages','var(--ink)',anim);
+ setAnim($('#kpis'),anim);if(anim)$('#kpis').querySelectorAll('.v[data-n]').forEach(countUp);
  // timeline
  const groups=new Map();fin.sort((x,y)=>String(y.finished).localeCompare(x.finished)).forEach(b=>{const k=b.finished.slice(0,7);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)});
- $('#timeline').innerHTML=groups.size?[...groups].map(([k,list])=>{const p=list.reduce((s,b)=>s+(b.pages||0),0);
+ setAnim($('#timeline'),false);$('#timeline').innerHTML=groups.size?[...groups].map(([k,list])=>{const p=list.reduce((s,b)=>s+(b.pages||0),0);
   return `<div class="mo"><div class="ml"><b>${MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</b><span>${list.length} book${list.length>1?'s':''} · ${fmt(p)} pages</span></div><div class="mb">${list.map(b=>`<button class="mini" data-id="${esc(b.id)}">${coverHTML(b,false)}<span>${esc(b.title)}</span></button>`).join('')}</div></div>`}).join(''):'<div class="empty"><p>Books you finish in this period will line up here, month by month.</p></div>';
+ setAnim($('#timeline'),anim);
 }
 const charts={};
-function chart(sel,data,key,color){
+function countUp(el){const to=+el.dataset.n;if(!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now(),D=700;
+ const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(to*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function chart(sel,data,key,color,anim){
  const fig=$(sel),svg=fig.querySelector('svg');
- const draw=()=>{
-  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const draw=(an)=>{
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;charts[sel].size=W+'x'+H;
   const narrow=W<520,pl=narrow?26:34,pb=24,pt=18,iw=W-pl-4,ih=H-pb-pt;
   const max=Math.max(1,...data.map(d=>d[key]));
   const step=niceStep(max),top=Math.ceil(max/step)*step;
@@ -462,13 +498,13 @@ function chart(sel,data,key,color){
   for(let v=0;v<=top;v+=step){const y=pt+ih-ih*v/top;g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v>=1000?(v/1000)+'k':v}</text>`}
   const every=Math.ceil(n/(narrow?12:24));
   data.forEach((d,i)=>{const h=ih*d[key]/top,x=pl+i*bw+gap/2,y=pt+ih-h;
-   g+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,h)}" rx="${Math.min(4,w/3)}" fill="${color}" opacity="${d[key]?1:0}"><title>${esc(d.l)}: ${fmt(d[key])}</title></rect>`;
-   if(d[key]&&w>=18)g+=`<text x="${x+w/2}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d[key]>=10000?(d[key]/1000).toFixed(0)+'k':d[key]>=1000?(d[key]/1000).toFixed(1)+'k':d[key]}</text>`;
+   g+=`<rect class="cbar" style="--i:${i};transform-origin:${x+w/2}px ${pt+ih}px" x="${x}" y="${y}" width="${w}" height="${Math.max(0,h)}" rx="${Math.min(4,w/3)}" fill="${color}" opacity="${d[key]?1:0}"><title>${esc(d.l)}: ${fmt(d[key])}</title></rect>`;
+   if(d[key]&&w>=18)g+=`<text class="val" style="--i:${i}" x="${x+w/2}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${d[key]>=10000?(d[key]/1000).toFixed(0)+'k':d[key]>=1000?(d[key]/1000).toFixed(1)+'k':d[key]}</text>`;
    if(i%every===0)g+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(narrow&&n>6?d.s:d.l)}</text>`});
-  svg.innerHTML=g;
+  fig.classList.toggle('anim',!!an);svg.innerHTML=g;
  };
- if(!charts[sel]){charts[sel]=new ResizeObserver(()=>charts[sel].draw());charts[sel].observe(svg)}
- charts[sel].draw=draw;draw();
+ if(!charts[sel]){charts[sel]={};charts[sel].ro=new ResizeObserver(()=>{if(svg.clientWidth+'x'+svg.clientHeight!==charts[sel].size)charts[sel].draw(false)});charts[sel].ro.observe(svg)}
+ charts[sel].draw=draw;draw(anim);
 }
 function niceStep(max){const raw=max/4;const p=10**Math.floor(Math.log10(raw));const n=raw/p;return Math.max(1,(n<=1?1:n<=2?2:n<=5?5:10)*p)}
 
@@ -549,7 +585,9 @@ function close(s){$(s).classList.remove('open');if(s==='#ovBook')curId=null;last
 let tt;function toast(msg,undo){$('#toastMsg').textContent=msg;$('#toastUndo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?5000:2200)}
 
 /* ---------- events ---------- */
-function setView(v){view=v;$('#viewLib').hidden=v!=='lib';$('#viewStats').hidden=v!=='stats';$('#tabLib').setAttribute('aria-current',v==='lib');$('#tabStats').setAttribute('aria-current',v==='stats');try{history.replaceState(null,'',v==='stats'?'#stats':'#')}catch(e){};render();window.scrollTo(0,0)}
+function movePill(){const a=document.querySelector('.nav button[aria-current=true]'),p=$('.nav .pill');if(!a||!p)return;p.style.width=a.offsetWidth+'px';p.style.transform=`translateX(${a.offsetLeft}px)`}
+addEventListener('resize',movePill);document.fonts&&document.fonts.ready.then(movePill);
+function setView(v){view=v;$('#viewLib').hidden=v!=='lib';$('#viewStats').hidden=v!=='stats';$('#tabLib').setAttribute('aria-current',v==='lib');$('#tabStats').setAttribute('aria-current',v==='stats');try{history.replaceState(null,'',v==='stats'?'#stats':'#')}catch(e){};const sec=$(v==='stats'?'#viewStats':'#viewLib');sec.classList.remove('view-in');void sec.offsetWidth;sec.classList.add('view-in');movePill();render(true);window.scrollTo(0,0)}
 $('#tabLib').onclick=()=>setView('lib');
 $('#tabStats').onclick=()=>setView('stats');
 const openAdd=()=>{$('#q').value='';$('#results').innerHTML='';open('#ovAdd')};
@@ -559,7 +597,7 @@ document.addEventListener('click',e=>{
  const t=e.target;
  if(t.closest('[data-close]')){close('#'+t.closest('.ov').id);return}
  if(t.classList.contains('ov')){close('#'+t.id);return}
- const chip=t.closest('.chip');if(chip){filter=chip.dataset.f;renderLib();return}
+ const chip=t.closest('.chip');if(chip){filter=chip.dataset.f;renderLib(true);return}
  if(t.closest('[data-add]')){openAdd();return}
  const bk=t.closest('.book,.mini');if(bk){openBook(bk.dataset.id);return}
  const tap=t.closest('.tap');if(tap){selIdx=+tap.dataset.i===selIdx?-1:+tap.dataset.i;drawResults();return}
@@ -573,8 +611,8 @@ $('#searchForm').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if
 $('#manualLink').onclick=e=>{e.preventDefault();const t=$('#q').value.trim()||'New book';addBook({title:t},'toread')};
 $('#delBook').onclick=()=>{const b=books.find(x=>x.id===curId);if(!b)return;lastDeleted=b.id;upd(b.id,{deleted:true});close('#ovBook');toast('Book removed',true)};
 $('#toastUndo').onclick=()=>{if(lastDeleted){upd(lastDeleted,{deleted:false});lastDeleted=null;$('#toast').classList.remove('on')}};
-$('#libFilter').oninput=renderLib;
-$('#period').onchange=renderStats;$('#from').onchange=renderStats;$('#to').onchange=renderStats;
+$('#libFilter').oninput=()=>renderLib(false);
+$('#period').onchange=()=>renderStats(true);$('#from').onchange=()=>renderStats(true);$('#to').onchange=()=>renderStats(true);
 $('#connect').onclick=()=>{const t=$('#tok').value.trim(),pw=$('#pass').value;if(!t){$('#syncStatus').textContent='Paste a token first.';return}if(pw.length<6){$('#syncStatus').textContent='Choose an encryption password with at least 6 characters.';return}cfg={token:t,pass:pw,gistId:cfg.token===t?cfg.gistId:null};ls.set(SYNC,cfg);sync()};
 $('#syncNow').onclick=()=>cfg.token?sync():($('#syncStatus').textContent='Connect first.');
 $('#disconnect').onclick=()=>{cfg={};ls.set(SYNC,cfg);$('#tok').value='';$('#pass').value='';dot('','Disconnected. Your books stay on this device.')};
